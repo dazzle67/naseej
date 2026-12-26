@@ -46,8 +46,9 @@ main{flex:1;padding:0 max(20px,3vw) 16px}
 #lay .rule{top:0;height:30px;z-index:2;background:var(--soft);color:var(--mut);font:500 13px/30px "JetBrains Mono",Consolas,monospace}
 .rule .nm{background:var(--soft);font:500 14px/30px Alexandria,Tahoma,sans-serif}
 .nm{flex:none;z-index:1;background:var(--bg);border-right:1.5px solid var(--line);padding:0 10px;direction:rtl;overflow:hidden}
-.who{display:flex;gap:7px;align-items:baseline;white-space:nowrap;line-height:28px;padding-top:4px}
-.who b{font-size:17px;flex:none}.who span{font-size:13px;color:var(--mut);direction:ltr;overflow:hidden;text-overflow:ellipsis}
+.who{display:flex;gap:7px;align-items:center;width:100%;min-height:30px;margin-top:3px;padding:0;border:0;background:none;white-space:nowrap;line-height:28px;text-align:start}
+.who svg{width:16px;height:16px;flex:none;color:var(--mut)}.who:hover b,.who:hover svg{color:var(--C)}
+.who b{font-size:17px;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}.who b:not(:last-child){flex:none}.who span{font-size:13px;color:var(--mut);direction:ltr;overflow:hidden;text-overflow:ellipsis}
 .st{display:flex;gap:6px;align-items:center;font-size:14px;line-height:30px;white-space:nowrap}
 .st span{flex:1;overflow:hidden;text-overflow:ellipsis}.st .bad{color:var(--cut)}
 .st button{min-height:30px;padding:2px 9px;font-size:14px;border-radius:6px;flex:none}
@@ -57,6 +58,11 @@ main{flex:1;padding:0 max(20px,3vw) 16px}
 .rule p,.rule i{position:absolute;font-style:normal}
 .sq u{text-decoration:none;display:inline-block;height:30px;vertical-align:top}
 .sq .b{color:var(--cut);background:var(--cutbg);text-decoration:line-through;text-decoration-thickness:1.5px}
+dialog{width:min(480px,calc(100vw - 24px));border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:22px}
+dialog::backdrop{background:#0009}
+dialog label{display:block;font-weight:600}
+dialog input{width:100%;height:50px;margin:6px 0;padding:0 14px;border:2px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:500 17px Alexandria,Tahoma,sans-serif}
+dialog .small{margin-bottom:16px}#npos{width:110px}.end{margin-top:18px}
 .col{position:absolute;top:0;bottom:0;border:2px solid var(--ink);z-index:0;pointer-events:none}
 .sq .n{color:var(--off)}
 .sq .m{background:var(--mark);color:#161616;font-weight:700}.sq .x{background:#161616;color:#ffd92e}

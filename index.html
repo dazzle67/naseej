@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23161616' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ffd92e' d='M7 3h7v4H7zM7 9h7v4H7z'/%3E%3Cpath fill='%23777' d='M2 3h4v4H2zM2 9h4v4H2z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script>try{const t=localStorage.getItem('naseej-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -59,7 +59,18 @@
   </div>
 </main>
 
-<script src="data.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<dialog id="ndlg" aria-label="تعديل الاسم والرقم">
+  <form id="nf">
+    <label for="nname">اسم التسلسل</label>
+    <input id="nname" autocomplete="off" spellcheck="false" dir="auto">
+    <p class="mut small">إذا كتبت فيه السنة، مثل 2015، يمكنك الترتيب حسبها.</p>
+    <label for="npos">رقمه في القائمة</label>
+    <div class="row"><input id="npos" type="number" min="1" inputmode="numeric"><span id="nof" class="mut"></span></div>
+    <div class="row end"><button class="main">حفظ</button><button type="button" id="ncancel">إلغاء</button></div>
+  </form>
+</dialog>
+
+<script src="data.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

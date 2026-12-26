@@ -16,7 +16,7 @@ const make = (head, s) => { const p = s.slice(0, 4000), dna = (p.match(/[ACGTUN]
   return {id: nextId++, head, s, n: dna ? s.replace(/U/g, 'T') : s, dna, year: yearOf(head)}; };
 function parse(text) {
   const out = []; let head = null, body = [];
-  const push = () => { const s = body.join('').toUpperCase().replace(/[^A-Z*]/g, ''); if (s) out.push(make(head ?? 'تسلسل ' + (out.length + 1), s)); body = []; };
+  const push = () => { const s = body.join('').toUpperCase().replace(/[^A-Z*]/g, ''); if (s) out.push(make(head ?? '', s)); body = []; };
   const fasta = />/.test(text);
   for (const line of text.split(/\r?\n/)) { const l = line.trim().replace(/^\\>/, '>');
     if (l[0] === '>') { push(); head = l.slice(1).trim() || null; }
@@ -24,6 +24,16 @@ function parse(text) {
     else body.push(l); }
   push(); return out;
 }
+
+// أسماء لا تتكرر: بلا اسم يأخذ الرقم التالي، والاسم المكرر يضاف له (2)
+const named = (r, head) => ({...r, head, year: yearOf(head)});
+function unique(list, old = []) {
+  const used = new Set(old.map(r => r.head)), auto = /^تسلسل (\d+)$/; let n = Math.max(0, ...[...old, ...list].map(r => +(r.head.match(auto) || [])[1] || 0));
+  if (!old.length && list.every(r => !r.head)) n = 0;
+  return list.map(r => { let h = r.head; if (!h || used.has(h) && auto.test(h)) h = 'تسلسل ' + ++n; else if (used.has(h)) { const [id, ...rest] = h.split(' '); let k = 2; const v = () => [id + '_' + k, ...rest].join(' '); while (used.has(v())) k++; h = v(); }
+    used.add(h); return h === r.head ? r : named(r, h); });
+}
+const tag = r => r.year || '\u2068' + brief(r.head).slice(0, 24) + '\u2069'; // الاسم المختصر في الرسائل
 
 /* ---------- الحالة ---------- */
 let recs = [], q = '', past = [], refId = 0, pick = new Map(); // pick: أي موضع مختار إذا تكرر المقطع
@@ -52,7 +62,7 @@ function compute() {
 function refresh(jump) { step.at = step.mark = undefined;
   compute(); const has = recs.length > 0, found = rows.filter(x => !x.miss), miss = rows.filter(x => x.miss), near = found.filter(x => x.d), before = q ? found.filter(x => x.a > 0) : [];
   $('start').hidden = has; $('work').hidden = !has; if (!has) { $('back').hidden = true; store(); return; }
-  const list = xs => xs.slice(0, 8).map(x => x.r.year || '\u2068' + x.r.head.split(/\s/)[0] + '\u2069').join('، ') + (xs.length > 8 ? '…' : '');
+  const list = xs => xs.slice(0, 8).map(x => tag(x.r)).join('، ') + (xs.length > 8 ? '…' : '');
   $('msg').textContent = !q ? seqs(recs.length) + '. ابحث عن المقطع الذي تريد أن تبدأ منه.' :
     !found.length ? 'المقطع غير موجود في أي تسلسل. جرّب جزءًا أقصر منه.' :
     (miss.length ? 'موجود في ' + num(found.length) + ' من ' + num(rows.length) + '. غير موجود في: ' + list(miss) + '.' : 'موجود في كل التسلسلات، وعددها ' + num(rows.length) + '.') +
@@ -60,8 +70,8 @@ function refresh(jump) { step.at = step.mark = undefined;
   $('cutall').textContent = before.length > 1 ? 'احذف ما قبله في ' + seqs(before.length).replace('تسلسلان', 'تسلسلين') : 'احذف ما قبله';
   $('cutall').disabled = !before.length; $('undo').disabled = !past.length;
   $('dropmiss').hidden = !miss.length || !found.length; $('dropmiss').textContent = 'استبعد غير الموجود (' + num(miss.length) + ')';
-  $('sort').disabled = !recs.some(r => r.year);
-  $('ref').replaceChildren(...recs.map(r => new Option((r.year ? r.year + '، ' : '') + '\u2068' + brief(r.head).slice(0, 40) + '\u2069', r.id, false, compute.ref?.r.id === r.id)));
+  $('sort').textContent = recs.some(r => r.year) ? 'رتّب حسب السنة' : 'رتّب حسب الاسم'; $('sort').disabled = recs.length < 2;
+  $('ref').replaceChildren(...recs.map(r => new Option((r.year && brief(r.head) !== '' + r.year ? r.year + '، ' : '') + '\u2068' + brief(r.head).slice(0, 40) + '\u2069', r.id, false, compute.ref?.r.id === r.id)));
   $('dprev').disabled = $('dnext').disabled = !diffs.length;
   const what = q ? 'بداية المقطع' : 'أول حرف';
   $('diff').textContent = diffs.length ? 'أول اختلاف عند الحرف ' + num(diffs[0] + 1) + ' من ' + what + '، وعدد مواضع الاختلاف ' + num(diffs.length) + '. المقارنة حرفًا بحرف، بلا حساب للحروف الزائدة أو الناقصة.' : rows.length > 1 && found.length > 1 ? 'لا يوجد اختلاف بعد ' + what + '.' : '';
@@ -89,7 +99,7 @@ function draw() {
       if (c !== last) { flush(); last = c; } run += r.s[j]; }
     flush();
     const st = x.miss ? '<span class="bad">غير موجود</span>' : q ? '<span>' + (x.a ? 'قبله ' + num(x.a) : 'يبدأ منه') + (x.d ? '، تقريبي' : '') + '</span>' : '<span>' + letters(r.s.length) + '</span>';
-    o += '<div style="top:' + (HR + i * RH - v.scrollTop) + 'px;height:' + RH + 'px"><div class="nm" style="width:' + nw + 'px" title="' + esc(r.head) + '"><div class="who"><b>' + (r.year || esc(r.head.split(/\s/)[0].slice(0, 16))) + '</b><span>' + esc(brief(r.head)) + '</span></div><div class="st">' + st +
+    o += '<div style="top:' + (HR + i * RH - v.scrollTop) + 'px;height:' + RH + 'px"><div class="nm" style="width:' + nw + 'px" title="' + esc(r.head) + '"><button class="who" data-do="name" data-id="' + r.id + '" title="عدّل الاسم أو الرقم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg><b>' + (r.year || esc(brief(r.head))) + '</b>' + (r.year && brief(r.head) !== '' + r.year ? '<span>' + esc(brief(r.head)) + '</span>' : '') + '</button><div class="st">' + st +
       (x.at.length > 1 && q ? '<button data-do="next" data-id="' + r.id + '" title="المقطع مكرر، انتقل للموضع التالي">' + (x.k + 1) + '/' + x.at.length + '</button>' : '') +
       (q && x.a && !x.miss ? '<button class="c" data-do="cut" data-id="' + r.id + '" title="احذف ما قبل المقطع في هذا التسلسل فقط">قص</button>' : '') +
       '<button data-do="del" data-id="' + r.id + '" title="احذف هذا التسلسل كله" aria-label="احذف التسلسل ' + esc(r.head.slice(0, 40)) + '">' + (innerWidth <= 640 ? '\u00D7' : 'حذف') + '</button></div></div><div class="sq"><p style="left:' + (dx + Math.max(0, shift - c0) * cw) + 'px">' + html + '</p></div></div>'; }
@@ -103,16 +113,22 @@ const trim = xs => { keep(); const cut = new Map(xs.map(x => [x.r.id, x.a])); re
 $('cutall').onclick = () => trim(rows.filter(x => !x.miss && x.a > 0));
 $('dropmiss').onclick = () => { keep(); const gone = new Set(rows.filter(x => x.miss).map(x => x.r.id)); recs = recs.filter(r => !gone.has(r.id)); refresh(); };
 $('undo').onclick = () => { const p = past.pop(); if (p) { ({recs, refId} = p); pick.clear(); refresh(true); } };
-$('sort').onclick = () => { keep(); recs = [...recs].sort((a, b) => (a.year || 9999) - (b.year || 9999)); refId = recs[0].id; refresh(); };
+$('sort').onclick = () => { keep(); recs = [...recs].sort((a, b) => (a.year || 9999) - (b.year || 9999) || a.head.localeCompare(b.head, 'ar', {numeric: true})); refId = recs[0].id; refresh(); };
+// تعديل الاسم والرقم. الرقم هو ترتيب التسلسل في القائمة.
+let editing = 0;
+const edit = id => { const i = recs.findIndex(r => r.id === id); editing = id; $('nname').value = recs[i].head; $('npos').value = i + 1; $('npos').max = recs.length; $('nof').textContent = 'من ' + num(recs.length); $('ndlg').showModal(); $('nname').select(); };
+$('nf').onsubmit = e => { e.preventDefault(); const i = recs.findIndex(r => r.id === editing), head = $('nname').value.replace(/[\r\n>]+/g, ' ').trim() || recs[i].head, to = Math.min(recs.length, Math.max(1, Math.round(+$('npos').value) || i + 1)) - 1;
+  $('ndlg').close(); if (head === recs[i].head && to === i) return; keep(); const rest = recs.filter(r => r.id !== editing), [r] = head === recs[i].head ? [recs[i]] : unique([named(recs[i], head)], rest); rest.splice(to, 0, r); recs = rest; refresh(); };
+$('ncancel').onclick = () => $('ndlg').close();
 $('lay').onclick = e => { const b = e.target.closest('[data-do]'); if (!b) return; const id = +b.dataset.id, x = rows.find(x => x.r.id === id);
-  if (b.dataset.do === 'cut') trim([x]); else if (b.dataset.do === 'next') { pick.set(id, (x.k + 1) % x.at.length); refresh(true); } else { keep(); recs = recs.filter(r => r.id !== id); refresh(); if (!recs.length) { $('err').textContent = 'حذفت كل التسلسلات.'; $('back').hidden = false; } } };
+  if (b.dataset.do === 'name') edit(id); else if (b.dataset.do === 'cut') trim([x]); else if (b.dataset.do === 'next') { pick.set(id, (x.k + 1) % x.at.length); refresh(true); } else { keep(); recs = recs.filter(r => r.id !== id); refresh(); if (!recs.length) { $('err').textContent = 'حذفت كل التسلسلات.'; $('back').hidden = false; } } };
 $('f').onsubmit = e => { e.preventDefault(); const raw = $('q').value.replace(/^>.*$/gm, '').toUpperCase().replace(/[\s\d-]/g, '');
   if (/[^A-Z*]/.test(raw)) { $('msg').textContent = 'اكتب حروف المقطع فقط، مثل ATGAAGAC.'; return; } if (raw.length === 1) { $('msg').textContent = 'اكتب مقطعًا أطول من حرف.'; return; }
   q = raw; pick.clear(); refresh(true); };
 $('ref').onchange = () => { refId = +$('ref').value; refresh(); };
 const step = d => { const col = $('v').scrollLeft / cw + room() * .5 - maxB, now = step.at ?? Math.round(col), to = d > 0 ? diffs.find(i => i > now) ?? diffs[0] : diffs.findLast(i => i < now) ?? diffs[diffs.length - 1]; step.go = true; step.at = step.mark = to;
   const ref = compute.ref, off = rows.filter(x => !x.miss && x.a + to < x.r.n.length && x.r.n[x.a + to] !== ref.r.n[ref.a + to]);
-  $('diff').textContent = 'عند الحرف ' + num(to + 1) + ': يختلف عن تسلسل المقارنة ' + off.map(x => x.r.year || '\u2068' + x.r.head.split(/\s/)[0] + '\u2069').slice(0, 14).join('، ') + (off.length > 14 ? '\u2026' : '.');
+  $('diff').textContent = 'عند الحرف ' + num(to + 1) + ': يختلف عن تسلسل المقارنة ' + off.map(x => tag(x.r)).slice(0, 14).join('، ') + (off.length > 14 ? '\u2026' : '.');
   $('v').scrollLeft = (maxB + to - room() * .5) * cw; redraw(); };
 $('dnext').onclick = () => step(1); $('dprev').onclick = () => step(-1);
 $('v').onscroll = () => { if (step.go) step.go = false; else step.at = undefined; redraw(); };
@@ -124,7 +140,7 @@ $('copy').onclick = () => navigator.clipboard.writeText(fasta()).then(() => flas
 $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([fasta()], {type: 'text/plain'})); a.download = 'sequences-trimmed.fasta'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 
 /* ---------- الإدخال ---------- */
-function take(text) { const got = parse(text);
+function take(...texts) { const got = unique(texts.flatMap(parse), recs);
   if (!got.length) return 'لم أجد حروف تسلسل في هذا النص.';
   if (got.some(r => r.s.length > LONG)) return 'أحد التسلسلات أطول من ' + num(LONG) + ' حرف.';
   if ([...recs, ...got].reduce((n, r) => n + r.s.length, 0) > TOTAL) return 'المجموع أكبر من ' + num(TOTAL) + ' حرف. قسّمها على دفعات.';
@@ -136,7 +152,7 @@ $('lf').onsubmit = async e => { e.preventDefault(); const t = $('src').value.tri
   try { const db = /^([ANXYW]P_|[A-Z]{3}\d{5,7}(\.|$))/i.test(ids[0]) ? 'protein' : 'nuccore', r = await fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=' + db + '&rettype=fasta&retmode=text&id=' + ids.map(encodeURIComponent).join(',')), x = await r.text();
     if (!r.ok || x.trim()[0] !== '>') say('لم يجد NCBI هذه الأرقام. تأكد منها.'); else { const m = take(x), n = (x.match(/^>/gm) || []).length; say(m); if (!m && n < ids.length) $('msg').textContent = 'وصل ' + num(n) + ' من ' + num(ids.length) + '. الباقي غير موجود في NCBI.'; } }
   catch (x) { say('تعذر الاتصال بـ NCBI. حاول مرة أخرى.'); } $('use').disabled = false; };
-const files = async fs => { try { say(take((await Promise.all([...fs].map(f => f.text()))).join('\n'))); } catch (e) { say('تعذرت قراءة الملف.'); } };
+const files = async fs => { try { say(take(...await Promise.all([...fs].map(f => f.text())))); } catch (e) { say('تعذرت قراءة الملف.'); } };
 $('file').onclick = () => $('fi').click(); $('fi').onchange = async e => { await files(e.target.files); e.target.value = ''; };
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); files(e.dataTransfer.files); } });
 $('demo').onclick = () => { $('q').value = q = 'TGGGACCTTTTTGT'; say(take(EXAMPLE)); };
@@ -144,6 +160,6 @@ $('add').onclick = () => { $('work').hidden = true; $('start').hidden = false; $
 $('back').onclick = () => { if (!recs.length && past.length) ({recs, refId} = past.pop()); say(''); refresh(); };
 $('theme').onclick = () => { const r = document.documentElement, t = getComputedStyle(r).colorScheme === 'dark' ? 'light' : 'dark'; r.dataset.theme = t; try { localStorage.setItem('naseej-theme', t); } catch (e) {} };
 
-try { localStorage.removeItem('naseej-seq'); const d = JSON.parse(localStorage.getItem(KEY)); if (d?.recs?.length) { recs = d.recs.map(x => make(x[0], x[1])); q = d.q || ''; $('q').value = q; refId = recs[d.refId]?.id || 0; } } catch (e) {}
+try { localStorage.removeItem('naseej-seq'); const d = JSON.parse(localStorage.getItem(KEY)); if (d?.recs?.length) { recs = unique(d.recs.map(x => make(x[0], x[1]))); q = d.q || ''; $('q').value = q; refId = recs[d.refId]?.id || 0; } } catch (e) {}
 if (recs.length) refresh(true); else $('src').focus();
 document.fonts?.load('500 18px "JetBrains Mono"').then(() => { if (recs.length) refresh(true); }, () => {});
