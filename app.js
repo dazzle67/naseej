@@ -67,7 +67,7 @@ function compute() {
 }
 function refresh(jump) { step.at = step.mark = undefined;
   compute(); const has = recs.length > 0, found = rows.filter(x => !x.miss), miss = rows.filter(x => x.miss), near = found.filter(x => x.d), before = q ? found.filter(x => x.a > 0) : [];
-  $('start').hidden = has; $('work').hidden = !has; if (!has) { $('back').hidden = true; store(); return; }
+  $('start').hidden = has; $('work').hidden = !has; $('resume').hidden = true; if (!has) { $('back').hidden = true; store(); return; }
   const list = xs => xs.slice(0, 8).map(x => tag(x.r)).join('، ') + (xs.length > 8 ? '…' : '');
   $('msg').textContent = !q ? seqs(recs.length) + '. ابحث عن المقطع الذي تريد أن تبدأ منه.' :
     !found.length ? 'المقطع غير موجود في أي تسلسل. جرّب جزءًا أقصر منه.' :
@@ -171,6 +171,9 @@ $('add').onclick = () => { $('work').hidden = true; $('start').hidden = false; $
 $('back').onclick = () => { if (!recs.length) undo(); else { say(''); refresh(); } };
 $('theme').onclick = () => { const r = document.documentElement, t = getComputedStyle(r).colorScheme === 'dark' ? 'light' : 'dark'; r.dataset.theme = t; try { localStorage.setItem('naseej-theme', t); } catch (e) {} };
 
-try { localStorage.removeItem('naseej-seq'); const d = JSON.parse(localStorage.getItem(KEY)); if (d?.recs?.length) { recs = unique(d.recs.map(x => make(x[0], x[1]))); q = d.q || ''; $('q').value = q; refId = recs[d.refId]?.id || 0; } } catch (e) {}
-if (recs.length) refresh(true); else $('src').focus();
+// الصفحة تفتح فارغة دائمًا، وآخر عمل محفوظ يُسترجع بزر
+let last = null; try { last = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (last?.recs?.length) { $('resume').hidden = false; $('resume').textContent = 'استرجع آخر عمل (' + seqs(last.recs.length) + ')'; }
+$('resume').onclick = () => { recs = unique(last.recs.map(x => make(x[0], x[1]))); q = last.q || ''; $('q').value = q; refId = recs[last.refId]?.id || 0; refresh(true); };
+$('q').value = ''; $('src').value = ''; $('src').focus();
 document.fonts?.load('500 18px "JetBrains Mono"').then(() => { if (recs.length) refresh(true); }, () => {});

@@ -22,12 +22,13 @@
   <form id="lf">
     <label for="src" class="big">الصق التسلسلات كلها هنا</label>
     <p class="mut">بصيغة FASTA: كل تسلسل يبدأ بسطر فيه علامة &gt; واسمه، وتحته حروفه. الصق أي عدد دفعة واحدة، أو اكتب أرقام NCBI مفصولة بمسافات.</p>
-    <textarea id="src" spellcheck="false" autocomplete="off" placeholder=">virus 2001&#10;ATGAAGACTATC...&#10;>virus 2002&#10;ATGAAGACCATC..."></textarea>
+    <textarea id="src" autofocus spellcheck="false" autocomplete="off" placeholder=">virus 2001&#10;ATGAAGACTATC...&#10;>virus 2002&#10;ATGAAGACCATC..."></textarea>
     <p id="err" role="alert"></p>
     <div class="row">
       <button class="main" id="use">اعرض التسلسلات</button>
       <button type="button" id="file">افتح ملفات FASTA</button>
       <button type="button" id="demo">جرّب مثالًا</button>
+      <button type="button" id="resume" hidden></button>
       <button type="button" id="back" hidden>رجوع</button>
     </div>
     <p class="mut small">المثال: إنفلونزا H3N2، ‏15 تسلسلًا من 2002 إلى 2020. ما تلصقه يبقى في جهازك، وأرقام NCBI وحدها تُرسل إلى NCBI لجلب تسلسلاتها.</p>
@@ -72,6 +73,6 @@
 </dialog>
 
 <script src="data.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
