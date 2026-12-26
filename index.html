@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>نسيج الجينات</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="التسلسل الجيني كله في سجادة واحدة. اكتب الجزء الذي تبحث عنه واضغط إنتر، وتنتقل مباشرة إلى مكانه.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23b3202a' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23f2e8d5' d='M8 1l7 7-7 7-7-7z'/%3E%3Cpath fill='%23e8921c' d='M8 5l3 3-3 3-3-3z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=Martian+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>try{const t=localStorage.getItem('naseej-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<canvas id="map" tabindex="0" role="img" aria-label="خريطة التسلسل. الأسهم للتحريك، و + و - للتكبير، و 0 لعرض الكل."></canvas>
+
+<header>
+  <div class="sadu" aria-hidden="true"></div>
+  <div class="head">
+    <div class="who"><h1>نسيج الجينات</h1><p id="name"></p></div>
+    <div class="tools">
+      <button id="open" type="button">أدخل تسلسلك</button>
+      <button id="theme" type="button" aria-label="تبديل الوضع الداكن والفاتح" title="داكن أو فاتح"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" class="half"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<div class="zoom" role="group" aria-label="التكبير">
+  <button id="in" type="button" aria-label="تكبير">+</button>
+  <button id="out" type="button" aria-label="تصغير">−</button>
+  <button id="all" type="button" aria-label="عرض التسلسل كله" title="عرض الكل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+
+<div id="tip" hidden></div>
+
+<section class="dock" aria-label="البحث">
+  <div id="found" hidden>
+    <p id="ctx"></p>
+    <p id="facts"></p>
+    <button id="copy" type="button">نسخ</button>
+  </div>
+  <div id="track" aria-hidden="true"></div>
+  <form id="f">
+    <input id="q" aria-label="الجزء الذي تبحث عنه" placeholder="اكتب جزءًا أو رقم موقع" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search">
+    <button id="prev" type="button" aria-label="الموضع السابق" title="Shift + Enter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="go">انتقل</button>
+  </form>
+  <div class="foot"><p id="msg" role="status"></p><label id="bothl"><input type="checkbox" id="both"> الشريط المقابل أيضًا</label></div>
+</section>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <form id="lf">
+    <h2 id="dt">أي تسلسل تريد؟</h2>
+    <label for="src">الصق تسلسل DNA أو RNA أو بروتين، أو اكتب رقمه في NCBI مثل NC_001416.1</label>
+    <textarea id="src" spellcheck="false" autocomplete="off"></textarea>
+    <p id="err" role="alert"></p>
+    <div class="acts"><button id="use">اعرضه</button><button type="button" id="file">افتح ملف FASTA</button><button type="button" id="close">إغلاق</button></div>
+    <p class="ex">أو جرّب مثالًا كاملًا:</p>
+    <div class="acts"><button type="button" data-s="0">فيروس HIV-1، ‏9,672 حرفًا</button><button type="button" data-s="1">العاثية phiX174، ‏5,386 حرفًا</button></div>
+    <p class="priv">ما تلصقه يبقى في جهازك. إذا كتبت رقم NCBI، يُرسل الرقم وحده إلى NCBI لجلب التسلسل.</p>
+    <input type="file" id="fi" hidden>
+  </form>
+</dialog>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

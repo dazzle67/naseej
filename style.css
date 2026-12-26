@@ -1,0 +1,67 @@
+/* خيوط السدو: أحمر، صوف أبيض، بني غامق، برتقالي. الفيروزي للنتائج فقط. */
+:root{color-scheme:dark;--bg:#130d0b;--card:#211714;--ink:#f7efe2;--mut:#c9b6a4;--line:#4d3930;--hit:#1fd1bf;--red:#b3202a;--wool:#f2e8d5;--brown:#4a332a;--orange:#e8921c}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#d9d3ca;--card:#fff;--ink:#1f1512;--mut:#665349;--line:#c9bdb0;--hit:#00857a}}
+:root[data-theme=light]{color-scheme:light;--bg:#d9d3ca;--card:#fff;--ink:#1f1512;--mut:#665349;--line:#c9bdb0;--hit:#00857a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 Alexandria,"Segoe UI",Tahoma,sans-serif;-webkit-text-size-adjust:100%}
+p,h1,h2{margin:0}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#map:active{cursor:grabbing}
+:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+#map:focus-visible{outline-offset:-3px}
+button{font:500 16px/1.2 Alexandria,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.half{fill:currentColor}
+
+header{position:fixed;inset:0 0 auto;background:var(--card)}
+.sadu{height:20px;background-color:var(--red);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cpath fill='%231d1310' d='M0 0h40v3H0zM0 17h40v3H0z'/%3E%3Cpath fill='%23f2e8d5' d='M20 3l10 7-10 7-10-7zM0 3l6 7-6 7zM40 3l-6 7 6 7z'/%3E%3Cpath fill='%23e8921c' d='M20 7l4 3-4 3-4-3z'/%3E%3C/svg%3E");background-size:40px 20px;background-position:center}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-right))}
+h1{font:700 clamp(21px,3.2vw,28px)/1.4 Alexandria,"Segoe UI",sans-serif}
+#name{display:flex;color:var(--mut);font-size:14px;white-space:pre}
+#name bdi{overflow:hidden;text-overflow:ellipsis}
+#open{background:var(--red);border-color:var(--red);color:#fff}
+.tools{display:flex;gap:8px;flex:none}
+#theme{padding:8px 11px}
+
+.zoom{position:fixed;right:16px;top:50%;translate:0 -60%;display:grid}
+.zoom button{width:46px;height:46px;padding:0;display:grid;place-items:center;font-size:24px;border-radius:0}
+.zoom button+button{border-top:0}
+#tip{position:fixed;left:0;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font:500 14px/1 "Martian Mono",Consolas,monospace;padding:7px 9px;border-radius:3px;direction:ltr;white-space:nowrap}
+
+.dock{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;width:min(760px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;box-shadow:0 14px 44px #0006}
+#found{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin-bottom:12px}
+#ctx{direction:ltr;text-align:center;font:500 clamp(14px,2.5vw,18px)/1.7 "Martian Mono",Consolas,monospace;color:var(--mut);overflow-wrap:anywhere;grid-column:1/-1}
+#ctx b{color:var(--ink);font-weight:700;border-bottom:4px solid var(--hit)}
+#facts{font-size:15px}
+#copy{min-height:40px}
+#track{position:relative;height:12px;background:var(--bg);margin-bottom:12px;cursor:pointer;overflow:hidden}
+#track i{position:absolute;top:0;bottom:0;min-width:2px;background:var(--hit);opacity:.6}
+#track i.on{background:var(--ink);opacity:1;min-width:5px}
+#track u{position:absolute;top:0;bottom:0;border:2px solid var(--orange);min-width:8px}
+#f{display:flex;gap:8px}
+#q{flex:1;height:54px;padding:0 16px;border:2px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:700 18px "Martian Mono",Alexandria,Consolas,monospace;direction:ltr;text-align:left}
+#q:placeholder-shown{direction:rtl;text-align:right;font:400 17px Alexandria,Tahoma,sans-serif}
+#q::placeholder{color:var(--mut);opacity:1}
+#q:focus{border-color:var(--hit);outline:0}
+#go{background:var(--red);border-color:var(--red);color:#fff;font-weight:600;font-size:17px;padding-inline:26px}
+#prev{padding-inline:13px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 16px;margin-top:8px;font-size:15px}
+#msg{flex:1 1 240px}
+.foot label{display:flex;align-items:center;gap:8px;min-height:36px;color:var(--mut);cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+
+dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:22px}
+dialog::backdrop{background:#0009}
+h2{font:700 24px/1.4 Alexandria,"Segoe UI",sans-serif;margin-bottom:6px}
+#src{display:block;width:100%;height:150px;margin-top:12px;padding:12px;border:2px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 16px/1.6 "Martian Mono",Consolas,monospace;direction:ltr;resize:vertical}
+#err{min-height:26px;margin-block:6px;font-weight:500}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+#use{background:var(--red);border-color:var(--red);color:#fff}
+.ex{margin:18px 0 8px}
+.priv{margin-top:18px;font-size:14px;color:var(--mut)}
+@media(max-width:560px){.dock{padding:10px;bottom:max(10px,env(safe-area-inset-bottom))}.zoom{right:10px;top:104px;translate:none}#in,#out,#name span{display:none}.zoom button{width:44px;height:44px}#go{padding-inline:16px}#open{padding-inline:12px}}
+@media(max-height:520px){#ctx{display:none}#in,#out{display:none}}
