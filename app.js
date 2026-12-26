@@ -36,9 +36,15 @@ function unique(list, old = []) {
 const tag = r => r.year || '\u2068' + brief(r.head).slice(0, 24) + '\u2069'; // الاسم المختصر في الرسائل
 
 /* ---------- الحالة ---------- */
-let recs = [], q = '', past = [], refId = 0, pick = new Map(); // pick: أي موضع مختار إذا تكرر المقطع
+let recs = [], q = '', past = [], next = [], refId = 0, pick = new Map(); // pick: أي موضع مختار إذا تكرر المقطع
 let rows = [], maxB = 0, maxA = 0, diffs = [], cw = 10.8;
-const keep = () => { past.push({recs, refId}); if (past.length > 60) past.shift(); };
+const keep = what => { past.push({recs, refId, q, what}); if (past.length > 100) past.shift(); next = []; };
+// خطوة للخلف أو للأمام: from هي القائمة التي نأخذ منها، و to التي نحفظ فيها الحالة الحالية
+function travel(from, to, word) {
+  const p = from.pop(); if (!p) return; to.push({recs, refId, q, what: p.what}); ({recs, refId, q} = p); $('q').value = q; pick.clear(); say(''); refresh(true);
+  if (recs.length) $('msg').textContent = word + ' ' + p.what + '. ' + $('msg').textContent;
+}
+const undo = () => travel(past, next, 'تراجعت عن'), redo = () => travel(next, past, 'أعدت');
 const store = () => { try { const t = JSON.stringify({q, refId: recs.findIndex(r => r.id === refId), recs: recs.map(r => [r.head, r.s])}); if (t.length < 2.2e6) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {} };
 
 // كل المواضع المطابقة، وإن لم توجد فأقربها بعدد قليل من الاختلافات
@@ -68,7 +74,7 @@ function refresh(jump) { step.at = step.mark = undefined;
     (miss.length ? 'موجود في ' + num(found.length) + ' من ' + num(rows.length) + '. غير موجود في: ' + list(miss) + '.' : 'موجود في كل التسلسلات، وعددها ' + num(rows.length) + '.') +
     (near.length ? ' منها ' + num(near.length) + ' بتطابق تقريبي: ' + list(near) + '.' : '') + (before.length ? '' : ' وكلها تبدأ منه الآن.');
   $('cutall').textContent = before.length > 1 ? 'احذف ما قبله في ' + seqs(before.length).replace('تسلسلان', 'تسلسلين') : 'احذف ما قبله';
-  $('cutall').disabled = !before.length; $('undo').disabled = !past.length;
+  $('cutall').disabled = !before.length; $('undo').disabled = !past.length; $('redo').disabled = !next.length;
   $('dropmiss').hidden = !miss.length || !found.length; $('dropmiss').textContent = 'استبعد غير الموجود (' + num(miss.length) + ')';
   $('sort').textContent = recs.some(r => r.year) ? 'رتّب حسب السنة' : 'رتّب حسب الاسم'; $('sort').disabled = recs.length < 2;
   $('ref').replaceChildren(...recs.map(r => new Option((r.year && brief(r.head) !== '' + r.year ? r.year + '، ' : '') + '\u2068' + brief(r.head).slice(0, 40) + '\u2069', r.id, false, compute.ref?.r.id === r.id)));
@@ -109,23 +115,28 @@ function draw() {
 let raf = 0; const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
 
 /* ---------- الأوامر ---------- */
-const trim = xs => { keep(); const cut = new Map(xs.map(x => [x.r.id, x.a])); recs = recs.map(r => { const a = cut.get(r.id); if (!a) return r; pick.delete(r.id); return {...r, s: r.s.slice(a), n: r.n.slice(a)}; }); refresh(true); };
+const trim = xs => { keep(xs.length > 1 ? 'حذف ما قبل المقطع' : 'قص تسلسل واحد'); const cut = new Map(xs.map(x => [x.r.id, x.a])); recs = recs.map(r => { const a = cut.get(r.id); if (!a) return r; pick.delete(r.id); return {...r, s: r.s.slice(a), n: r.n.slice(a)}; }); refresh(true); };
 $('cutall').onclick = () => trim(rows.filter(x => !x.miss && x.a > 0));
-$('dropmiss').onclick = () => { keep(); const gone = new Set(rows.filter(x => x.miss).map(x => x.r.id)); recs = recs.filter(r => !gone.has(r.id)); refresh(); };
-$('undo').onclick = () => { const p = past.pop(); if (p) { ({recs, refId} = p); pick.clear(); refresh(true); } };
-$('sort').onclick = () => { keep(); recs = [...recs].sort((a, b) => (a.year || 9999) - (b.year || 9999) || a.head.localeCompare(b.head, 'ar', {numeric: true})); refId = recs[0].id; refresh(); };
+$('dropmiss').onclick = () => { keep('استبعاد غير الموجود'); const gone = new Set(rows.filter(x => x.miss).map(x => x.r.id)); recs = recs.filter(r => !gone.has(r.id)); refresh(); };
+$('undo').onclick = undo; $('redo').onclick = redo;
+// Ctrl+Z أو Alt+Z للرجوع، وCtrl+Y أو Ctrl+Shift+Z للإعادة. code يعمل مع لوحة المفاتيح العربية.
+addEventListener('keydown', e => {
+  const z = e.code === 'KeyZ', y = e.code === 'KeyY', ctrl = (e.ctrlKey || e.metaKey) && !e.altKey, alt = e.altKey && !e.ctrlKey && !e.metaKey; if (!(z && (ctrl || alt)) && !(y && ctrl) || $('ndlg').open) return;
+  const t = e.target; if (ctrl && (t === $('src') && t.value || t === $('q') && t.value !== q)) return; // أثناء الكتابة: تراجع المتصفح عن الحروف
+  e.preventDefault(); if (y || e.shiftKey) redo(); else undo(); });
+$('sort').onclick = () => { keep('الترتيب'); recs = [...recs].sort((a, b) => (a.year || 9999) - (b.year || 9999) || a.head.localeCompare(b.head, 'ar', {numeric: true})); refId = recs[0].id; refresh(); };
 // تعديل الاسم والرقم. الرقم هو ترتيب التسلسل في القائمة.
 let editing = 0;
 const edit = id => { const i = recs.findIndex(r => r.id === id); editing = id; $('nname').value = recs[i].head; $('npos').value = i + 1; $('npos').max = recs.length; $('nof').textContent = 'من ' + num(recs.length); $('ndlg').showModal(); $('nname').select(); };
 $('nf').onsubmit = e => { e.preventDefault(); const i = recs.findIndex(r => r.id === editing), head = $('nname').value.replace(/[\r\n>]+/g, ' ').trim() || recs[i].head, to = Math.min(recs.length, Math.max(1, Math.round(+$('npos').value) || i + 1)) - 1;
-  $('ndlg').close(); if (head === recs[i].head && to === i) return; keep(); const rest = recs.filter(r => r.id !== editing), [r] = head === recs[i].head ? [recs[i]] : unique([named(recs[i], head)], rest); rest.splice(to, 0, r); recs = rest; refresh(); };
+  $('ndlg').close(); if (head === recs[i].head && to === i) return; keep('تعديل الاسم أو الرقم'); const rest = recs.filter(r => r.id !== editing), [r] = head === recs[i].head ? [recs[i]] : unique([named(recs[i], head)], rest); rest.splice(to, 0, r); recs = rest; refresh(); };
 $('ncancel').onclick = () => $('ndlg').close();
 $('lay').onclick = e => { const b = e.target.closest('[data-do]'); if (!b) return; const id = +b.dataset.id, x = rows.find(x => x.r.id === id);
-  if (b.dataset.do === 'name') edit(id); else if (b.dataset.do === 'cut') trim([x]); else if (b.dataset.do === 'next') { pick.set(id, (x.k + 1) % x.at.length); refresh(true); } else { keep(); recs = recs.filter(r => r.id !== id); refresh(); if (!recs.length) { $('err').textContent = 'حذفت كل التسلسلات.'; $('back').hidden = false; } } };
+  if (b.dataset.do === 'name') edit(id); else if (b.dataset.do === 'cut') trim([x]); else if (b.dataset.do === 'next') { pick.set(id, (x.k + 1) % x.at.length); refresh(true); } else { keep('حذف تسلسل'); recs = recs.filter(r => r.id !== id); refresh(); if (!recs.length) { $('err').textContent = 'حذفت كل التسلسلات.'; $('back').hidden = false; } } };
 $('f').onsubmit = e => { e.preventDefault(); const raw = $('q').value.replace(/^>.*$/gm, '').toUpperCase().replace(/[\s\d-]/g, '');
   if (/[^A-Z*]/.test(raw)) { $('msg').textContent = 'اكتب حروف المقطع فقط، مثل ATGAAGAC.'; return; } if (raw.length === 1) { $('msg').textContent = 'اكتب مقطعًا أطول من حرف.'; return; }
-  q = raw; pick.clear(); refresh(true); };
-$('ref').onchange = () => { refId = +$('ref').value; refresh(); };
+  if (raw !== q) keep('البحث'); q = raw; $('q').value = q; pick.clear(); refresh(true); };
+$('ref').onchange = () => { keep('تغيير تسلسل المقارنة'); refId = +$('ref').value; refresh(); };
 const step = d => { const col = $('v').scrollLeft / cw + room() * .5 - maxB, now = step.at ?? Math.round(col), to = d > 0 ? diffs.find(i => i > now) ?? diffs[0] : diffs.findLast(i => i < now) ?? diffs[diffs.length - 1]; step.go = true; step.at = step.mark = to;
   const ref = compute.ref, off = rows.filter(x => !x.miss && x.a + to < x.r.n.length && x.r.n[x.a + to] !== ref.r.n[ref.a + to]);
   $('diff').textContent = 'عند الحرف ' + num(to + 1) + ': يختلف عن تسلسل المقارنة ' + off.map(x => tag(x.r)).slice(0, 14).join('، ') + (off.length > 14 ? '\u2026' : '.');
@@ -144,7 +155,7 @@ function take(...texts) { const got = unique(texts.flatMap(parse), recs);
   if (!got.length) return 'لم أجد حروف تسلسل في هذا النص.';
   if (got.some(r => r.s.length > LONG)) return 'أحد التسلسلات أطول من ' + num(LONG) + ' حرف.';
   if ([...recs, ...got].reduce((n, r) => n + r.s.length, 0) > TOTAL) return 'المجموع أكبر من ' + num(TOTAL) + ' حرف. قسّمها على دفعات.';
-  if (recs.length) keep(); recs = [...recs, ...got]; $('src').value = ''; $('err').textContent = ''; refresh(true); $('q').focus(); return ''; }
+  if (recs.length) keep('إضافة ' + seqs(got.length)); recs = [...recs, ...got]; $('src').value = ''; $('err').textContent = ''; refresh(true); $('q').focus(); return ''; }
 const say = m => $('err').textContent = m;
 $('lf').onsubmit = async e => { e.preventDefault(); const t = $('src').value.trim(), ids = t.split(/[\s,،]+/);
   if (!ids.every(i => /^[A-Z]{1,6}_?\d{5,}(\.\d+)?$/i.test(i))) return say(take(t));
@@ -157,7 +168,7 @@ $('file').onclick = () => $('fi').click(); $('fi').onchange = async e => { await
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); files(e.dataTransfer.files); } });
 $('demo').onclick = () => { $('q').value = q = 'TGGGACCTTTTTGT'; say(take(EXAMPLE)); };
 $('add').onclick = () => { $('work').hidden = true; $('start').hidden = false; $('back').hidden = false; $('src').focus(); };
-$('back').onclick = () => { if (!recs.length && past.length) ({recs, refId} = past.pop()); say(''); refresh(); };
+$('back').onclick = () => { if (!recs.length) undo(); else { say(''); refresh(); } };
 $('theme').onclick = () => { const r = document.documentElement, t = getComputedStyle(r).colorScheme === 'dark' ? 'light' : 'dark'; r.dataset.theme = t; try { localStorage.setItem('naseej-theme', t); } catch (e) {} };
 
 try { localStorage.removeItem('naseej-seq'); const d = JSON.parse(localStorage.getItem(KEY)); if (d?.recs?.length) { recs = unique(d.recs.map(x => make(x[0], x[1]))); q = d.q || ''; $('q').value = q; refId = recs[d.refId]?.id || 0; } } catch (e) {}

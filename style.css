@@ -18,6 +18,7 @@ button:disabled{opacity:.4;cursor:default}
 .cut{background:var(--cut);border-color:var(--cut);color:var(--on);font-weight:600}
 svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 header button{padding:8px 11px}
+#undo{display:flex;align-items:center;gap:7px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 main{flex:1;padding:0 max(20px,3vw) 16px}
 
@@ -68,4 +69,5 @@ dialog .small{margin-bottom:16px}#npos{width:110px}.end{margin-top:18px}
 .sq .m{background:var(--mark);color:#161616;font-weight:700}.sq .x{background:#161616;color:#ffd92e}
 .sq .d{background:var(--mut);color:var(--on);font-weight:700}.dA{background:var(--A)!important}.dC{background:var(--C)!important}.dG{background:var(--G)!important}.dT{background:var(--T)!important}
 #cw{position:absolute;visibility:hidden;font:500 18px/30px "JetBrains Mono",Consolas,monospace}
-@media(max-width:640px){header{padding:8px 12px}main{padding:0 12px 12px}body{height:auto}#work{min-height:100dvh}#f .main{padding-inline:16px}.gap{display:none}#v{flex:none;height:56vh}#acts button,.foot button{padding:8px 12px;font-size:15px}.nm{padding:0 7px}.who span{display:none}}
+@media(max-width:640px){header{padding:8px 12px}main{padding:0 12px 12px}body{height:auto}#work{min-height:100dvh}#f .main{padding-inline:16px}.gap{display:none}#v{flex:none;height:56vh}#acts button,.foot button{padding:8px 12px;font-size:15px}.nm{padding:0 7px}.who span{display:none}
+#work{padding-bottom:84px}#acts #undo{position:fixed;left:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:5;min-height:54px;padding:10px 20px;font-size:17px;font-weight:600;background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:0 6px 20px #0006}#undo:disabled{display:none}}
